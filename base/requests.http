@@ -1,0 +1,31 @@
+### No IntelliJ, clique no play ao lado de cada bloco. Troque os ids pelos que a API devolver.
+
+### 1. Listar clientes e copiar um id
+GET http://localhost:8080/clientes
+
+### 2. Listar produtos e copiar um id
+GET http://localhost:8080/produtos
+
+### 3. Criar a venda (201 + Location)
+POST http://localhost:8080/vendas
+Content-Type: application/json
+
+{ "clienteId": "COLE_O_ID_DO_CLIENTE" }
+
+### 4. Adicionar item (202: vai para o Kafka)
+POST http://localhost:8080/vendas/COLE_O_ID_DA_VENDA/item
+Content-Type: application/json
+
+{ "produtoId": "COLE_O_ID_DO_PRODUTO", "quantidade": 2 }
+
+### 5. Ver a venda com o item e o total
+GET http://localhost:8080/vendas/COLE_O_ID_DA_VENDA
+
+### 6. Produto inexistente (404)
+GET http://localhost:8080/produtos/nao-existe
+
+### 7. Dados inválidos (400 com a lista de erros)
+POST http://localhost:8080/produtos
+Content-Type: application/json
+
+{ "nome": "", "valor": -1 }

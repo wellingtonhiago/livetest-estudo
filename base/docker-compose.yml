@@ -1,0 +1,67 @@
+# Só a infra:        docker compose up -d
+# Infra + aplicação: ./gradlew bootJar && docker compose --profile app up --build -d
+# Imagens iguais às do projeto original, para não baixar de novo.
+services:
+
+  zookeeper:
+    image: confluentinc/cp-zookeeper:7.6.5
+    environment:
+      ZOOKEEPER_CLIENT_PORT: 2181
+
+  broker:
+    image: confluentinc/cp-kafka:7.9.0
+    ports:
+      - "9092:9092"
+    depends_on:
+      - zookeeper
+    environment:
+      KAFKA_BROKER_ID: 1
+      KAFKA_ZOOKEEPER_CONNECT: zookeeper:2181
+      KAFKA_LISTENER_SECURITY_PROTOCOL_MAP: PLAINTEXT:PLAINTEXT,PLAINTEXT_INTERNAL:PLAINTEXT
+      # O original só anuncia broker. Aqui são dois endereços: localhost para quem está na sua máquina, broker para quem está na rede do Docker
+      KAFKA_ADVERTISED_LISTENERS: PLAINTEXT://localhost:9092,PLAINTEXT_INTERNAL://broker:19092
+      KAFKA_OFFSETS_TOPIC_REPLICATION_FACTOR: 1
+    healthcheck:
+      test: ["CMD", "kafka-topics", "--bootstrap-server", "broker:19092", "--list"]
+      interval: 10s
+      timeout: 10s
+      retries: 12
+
+  mongodb:
+    image: mongo:8.0.6
+    ports:
+      - "27017:27017"
+    environment:
+      MONGO_INITDB_ROOT_USERNAME: root
+      MONGO_INITDB_ROOT_PASSWORD: root
+    healthcheck:
+      test: ["CMD", "mongosh", "--quiet", "--eval", "db.adminCommand('ping').ok"]
+      interval: 5s
+      timeout: 5s
+      retries: 12
+
+  redis:
+    image: redis:7.4.2
+    ports:
+      - "6379:6379"
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 3s
+      retries: 12
+
+  app:
+    build: .
+    profiles: ["app"]
+    ports:
+      - "8080:8080"
+    # No original os nomes mongodb e broker estão fixos no application.yml e o app só roda no Docker.
+    # Aqui o padrão é localhost (IDE) e estas variáveis trocam o endereço dentro do container.
+    environment:
+      MONGO_HOST: mongodb
+      REDIS_HOST: redis
+      KAFKA_SERVERS: broker:19092
+    depends_on:
+      broker: { condition: service_healthy }
+      mongodb: { condition: service_healthy }
+      redis: { condition: service_healthy }

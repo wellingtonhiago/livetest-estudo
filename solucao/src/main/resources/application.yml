@@ -1,0 +1,37 @@
+server:
+  port: 8080
+
+spring:
+  application:
+    name: livetest-estudo
+  data:
+    mongodb:
+      # ${VARIAVEL:padrao} -> na sua máquina vale localhost; no container a variável troca o host
+      host: ${MONGO_HOST:localhost}
+      port: 27017
+      database: livetest_estudo
+      username: ${MONGO_USER:root}
+      password: ${MONGO_PASSWORD:root}
+      authentication-database: admin
+    redis:
+      host: ${REDIS_HOST:localhost}
+      port: 6379
+  cache:
+    type: redis
+  kafka:
+    bootstrap-servers: ${KAFKA_SERVERS:localhost:9092}
+    producer:
+      key-serializer: org.apache.kafka.common.serialization.StringSerializer
+      value-serializer: org.springframework.kafka.support.serializer.JsonSerializer
+    consumer:
+      group-id: livetest-estudo-group
+      auto-offset-reset: earliest
+      key-deserializer: org.apache.kafka.common.serialization.StringDeserializer
+      # Se chegar um JSON quebrado, vira erro tratável em vez de travar o consumer em loop
+      value-deserializer: org.springframework.kafka.support.serializer.ErrorHandlingDeserializer
+      properties:
+        spring.deserializer.value.delegate.class: org.springframework.kafka.support.serializer.JsonDeserializer
+        spring.json.trusted.packages: com.estudo.livetest.messaging.venda
+
+mongock:
+  migration-scan-package: com.estudo.livetest.migration.mongo
